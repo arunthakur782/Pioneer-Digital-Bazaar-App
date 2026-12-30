@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pioneer Digital Market</title>
+  <title>Pioneer Digital Bazaar</title>
   <script src="https://sdk.minepi.com/pi-sdk.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -73,11 +73,11 @@
       gap: 12px; border-bottom: var(--border); position: sticky; top: 0; z-index: 50;
     }
     @media (max-width: 600px) {
-  header {
-    flex-wrap: wrap !important;
-    gap: 8px !important;
-  }
-}
+      header {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+      }
+    }
     .brand { display: flex; align-items: center; gap: 12px; min-width: 0; cursor: pointer; }
     .logo-3d {
       width: 44px; height: 44px; flex-shrink: 0; border-radius: 4px;
@@ -428,7 +428,7 @@
     <div class="brand" onclick="switchTab('market', document.getElementById('tabMarket'))">
       <div class="logo-3d">PDM</div>
       <div class="brand-text">
-        <h1 id="appBrandName">Pioneer Digital Market</h1>
+        <h1 id="appBrandName">Pioneer Digital Bazaar</h1>
         <p id="appTagline">Pro Digital Storefront &amp; Pi Checkout</p>
       </div>
     </div>
@@ -519,8 +519,7 @@
       <div class="card">
         <h3 id="libHeading">📚 My Library</h3>
         <p class="meta" id="libSubtext">All digital products you have purchased or unlocked for download.</p>
-      <button onclick="clearLibrary()" style="background:#ef4444;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;">Clear Library</button>
-  
+        <button onclick="clearLibrary()" style="background:#ef4444;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;margin-top:10px;">Clear Library</button>
       </div>
       <div id="libraryGrid" class="grid"></div>
     </div>
@@ -531,7 +530,7 @@
         <div class="profile-avatar" id="profAvatar">P</div>
         <div class="profile-meta">
           <h3 id="profName">@Guest_Pioneer</h3>
-          <p id="profBio">Digital creator on Pioneer Digital Market.</p>
+          <p id="profBio">Digital creator on Pioneer Digital Bazaar.</p>
           <p class="meta" style="margin-top:6px; color:#000; font-weight:700;">
             <span id="profProductCount">0 Products</span> • <span id="profAvgRating">0.0 ★</span>
             <span id="profWebsiteWrap"></span>
@@ -730,7 +729,7 @@
       <div class="card">
         <h3 id="aboutHeading">About Us</h3>
         <p id="aboutIntro" style="margin-top:10px; font-size:15px; color:var(--ink);">
-          Welcome to Pioneer Digital Market! Your one-stop destination for smart digital marketing blueprints and professional services.
+          Welcome to Pioneer Digital Bazaar! Your one-stop destination for smart digital marketing blueprints and professional services.
         </p>
         <ul class="info-list" id="aboutList">
           <li><b>Everything in One Place:</b> Access ready-to-use digital marketing strategies, guides, and services effortlessly.</li>
@@ -789,7 +788,7 @@
         <p class="meta" style="margin-bottom:14px;">
           <span id="pvCreatorLbl">Creator:</span>
           <span class="creator-link" id="pvSeller" onclick="openCreatorFromPreview()"></span>
-          • <span id="pvAvgRating" style="color:var(--ink); font-weight:700;">No ratings yet</span>
+          - <span id="pvAvgRating" style="color:var(--ink); font-weight:700;">No ratings yet</span>
         </p>
         <p id="pvDesc" style="font-size:14px; color:var(--ink); white-space:pre-wrap;"></p>
 
@@ -1063,7 +1062,7 @@
     let isAdminLoggedIn = Boolean(adminToken);
 
     let settings = JSON.parse(localStorage.getItem("pdm_settings")) || {
-      brandName: "Pioneer Digital Market",
+      brandName: "Pioneer Digital Bazaar",
       commission: 15,
       maxSizeMB: FREE_FILE_MAX_MB,
       freeLimit: 3,
@@ -1222,7 +1221,7 @@
 
       document.getElementById("profAvatar").innerText = (targetUser[0] || "P").toUpperCase();
       document.getElementById("profName").innerText = "@" + targetUser;
-      document.getElementById("profBio").innerText = pData.bio || "Digital creator on Pioneer Digital Market.";
+      document.getElementById("profBio").innerText = pData.bio || "Digital creator on Pioneer Digital Bazaar.";
       document.getElementById("profProductCount").innerText = `${userItems.length} Products`;
       document.getElementById("profAvgRating").innerText = userReviews.length > 0 ? `${avgRating.toFixed(1)} ★ (${userReviews.length})` : "No ratings yet";
 
@@ -1439,7 +1438,7 @@
         lblIsFree: "Listing Type (Paid / Free)", lblUpPrice: "Price (in Pi) *", lblUpCover: "Cover Image URL (Direct JPG/PNG/WebP Link)",
         lblUpCoupon: "Coupon Code (Optional)", lblUpDiscount: "Discount (%)", lblUpDesc: "Product Description *",
         lblUpFile: "Google Drive / PDF / File Download URL *", btnUpload: "Publish Live →", btnLoadMore: "Load More Products ↓",
-        aboutHeading: "About Us", aboutIntro: "Welcome to Pioneer Digital Market! Your one-stop destination for smart digital marketing blueprints and professional services.",
+        aboutHeading: "About Us", aboutIntro: "Welcome to Pioneer Digital Bazaar! Your one-stop destination for smart digital marketing blueprints and professional services.",
         aboutList: `<li><b>Everything in One Place:</b> Access ready-to-use digital marketing strategies, guides, and services effortlessly.</li><li><b>Fast &amp; Reliable:</b> Powered by modern cloud technology (Firebase &amp; Render) for smooth, secure, and fast performance.</li><li><b>Growth-Focused:</b> Designed to help businesses and creators save time and scale their online presence easily.</li>`,
         privacyHeading: "Privacy Policy", privacyIntro: "We respect your privacy and are committed to protecting your data.",
         privacyList: `<li><b>Data Collection:</b> We only collect basic information necessary to provide our services and improve your app experience.</li><li><b>Security:</b> Your information is securely handled using trusted cloud infrastructure (Firebase &amp; Render).</li><li><b>No Data Selling:</b> We do not sell, rent, or misuse your personal information with third parties.</li>`,
@@ -1473,7 +1472,7 @@
         lblIsFree: "लिस्टिंग प्रकार (पेड / फ्री)", lblUpPrice: "कीमत (Pi में) *", lblUpCover: "कवर इमेज URL (JPG/PNG/WebP लिंक)",
         lblUpCoupon: "कूपन कोड (वैकल्पिक)", lblUpDiscount: "डिस्काउंट (%)", lblUpDesc: "प्रोडक्ट विवरण *",
         lblUpFile: "Google Drive / PDF / डाउनलोड URL *", btnUpload: "लाइव पब्लिश करें →", btnLoadMore: "और प्रोडक्ट्स लोड करें ↓",
-        aboutHeading: "हमारे बारे में (About Us)", aboutIntro: "Pioneer Digital Market में आपका स्वागत है! स्मार्ट डिजिटल मार्केटिंग ब्लूप्रिंट और प्रोफेशनल सेवाओं के लिए आपका वन-स्टॉप डेस्टिनेशन।",
+        aboutHeading: "हमारे बारे में (About Us)", aboutIntro: "Pioneer Digital Bazaar में आपका स्वागत है! स्मार्ट डिजिटल मार्केटिंग ब्लूप्रिंट और प्रोफेशनल सेवाओं के लिए आपका वन-स्टॉप डेस्टिनेशन।",
         aboutList: `<li><b>एक ही जगह सब कुछ:</b> डिजिटल मार्केटिंग रणनीतियाँ, गाइड और सेवाएं बिना किसी झंझट के आसानी से प्राप्त करें।</li><li><b>तेज़ और भरोसेमंद:</b> आधुनिक क्लाउड तकनीक (Firebase और Render) से संचालित, जो स्मूथ, सुरक्षित और तेज़ अनुभव देता है।</li><li><b>ग्रोथ पर फोकस:</b> बिज़नेस और क्रिएटर्स का समय बचाने और ऑनलाइन पहचान को आसानी से बढ़ाने के लिए तैयार किया गया है।</li>`,
         privacyHeading: "गोपनीयता नीति (Privacy Policy)", privacyIntro: "हम आपकी निजता (Privacy) का सम्मान करते हैं और आपके डेटा की सुरक्षा के लिए प्रतिबद्ध हैं।",
         privacyList: `<li><b>डेटा संग्रह:</b> हम केवल वही बुनियादी जानकारी लेते हैं जो बेहतर सेवाएं और ऐप अनुभव देने के लिए ज़रूरी है।</li><li><b>सुरक्षा:</b> आपकी जानकारी सुरक्षित क्लाउड तकनीक (Firebase और Render) के ज़रिए संभाली जाती है।</li><li><b>डेटा साझा नहीं करना:</b> हम आपकी व्यक्तिगत जानकारी को किसी भी थर्ड पार्टी को बेचते या दुरुपयोग नहीं करते हैं।</li>`,
@@ -1632,9 +1631,9 @@
 
     window.loginWithPi = async () => {
       if (currentUser && currentUser.isLoggedIn) {
-  if (confirm("Logout karna hai?")) { localStorage.clear(); location.reload(); }
-  return;
-}
+        if (confirm("Logout karna hai?")) { localStorage.clear(); location.reload(); }
+        return;
+      }
       try {
         const auth = await Pi.authenticate(PI_AUTH_SCOPES, (p) => console.log("Incomplete payment:", p));
         currentUser = { username: auth.user.username, isLoggedIn: true, isPiAuth: true };
@@ -2005,7 +2004,7 @@
       const couponBox = document.getElementById("pvCouponBox");
       buyBtn.style.display = demoBtn.style.display = freeBtn.style.display = dlBtn.style.display = couponBox.style.display = "none";
 
-      if (isUnlocked(item.id)||isAdminLoggedln) {
+      if (isUnlocked(item.id) || isAdminLoggedIn) {
         const dlUrl = await fetchProtectedFileUrl(item.id);
         if (dlUrl) { dlBtn.href = dlUrl; dlBtn.style.display = "inline-flex"; }
       } else if (isFreeItem) {
@@ -2347,7 +2346,7 @@
 
     applyLanguage();
     loadAndResetUserQuota(currentUser.username);
-    
+
     window.clearLibrary = async function() {
       if (confirm("Kya aap poori library clear karna chahte hain?")) {
         if (db && currentUser.isPiAuth) {
