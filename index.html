@@ -69,16 +69,23 @@
     /* Header */
     header {
       background: var(--surface);
-      padding: 14px 24px; display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;
       gap: 12px; border-bottom: var(--border); position: sticky; top: 0; z-index: 50;
+      width: 100%; max-width: 100vw; overflow-x: clip;
     }
-    @media (max-width: 600px) {
+    @media (max-width: 768px) {
       header {
         flex-wrap: wrap !important;
-        gap: 8px !important;
+        gap: 10px !important;
+        padding: 12px 14px;
+      }
+      .header-actions {
+        width: 100%;
+        justify-content: flex-end;
       }
     }
-    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; cursor: pointer; }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 auto; cursor: pointer; }
+    .brand-text { min-width: 0; }
     .logo-3d {
       width: 44px; height: 44px; flex-shrink: 0; border-radius: 4px;
       background: var(--pink); border: var(--border); box-shadow: var(--shadow-sm);
@@ -87,7 +94,7 @@
     }
     .brand-text h1 { font-size: 18px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.3px; }
     .brand-text p { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; max-width: 100%; }
 
     /* Notification Bell Button */
     .notif-btn {
@@ -111,6 +118,7 @@
       box-shadow: var(--shadow-sm);
       transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      white-space: nowrap;
     }
     .btn:hover { background: var(--pink-hover); transform: translate(-2px, -2px); box-shadow: var(--shadow); }
     .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
@@ -129,7 +137,7 @@
       background: var(--surface); color: var(--ink); border: var(--border);
       box-shadow: var(--shadow-sm);
       padding: 9px 14px; border-radius: 4px; font-weight: 700; cursor: pointer; font-size: 12px;
-      transition: transform 0.12s, box-shadow 0.12s;
+      transition: transform 0.12s, box-shadow 0.12s; white-space: nowrap;
     }
     .lang-btn:hover { background: var(--yellow); transform: translate(-1px, -1px); }
 
@@ -149,7 +157,36 @@
       letter-spacing: -1px; color: var(--ink); margin-bottom: 12px;
     }
     .hero p { font-size: 16px; font-weight: 500; color: #1f2937; max-width: 600px; margin: 0 auto 20px; }
-    .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .hero-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      max-width: 680px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    .hero-action-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .hero-action-col .btn {
+      width: 100%;
+    }
+    .hero-action-desc {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1f2937;
+      line-height: 1.4;
+      margin: 0;
+      max-width: 100%;
+    }
+    @media (max-width: 560px) {
+      .hero-actions {
+        grid-template-columns: 1fr;
+      }
+    }
 
     /* Layout & Navigation */
     .container { max-width: 1140px; margin: 0 auto; padding: 20px; }
@@ -464,8 +501,14 @@
       <h2 id="heroTitle">Go from zero to selling digital goods.</h2>
       <p id="heroDesc">Discover PDFs, code, templates, and tools — or publish your own and keep 85% of every sale with instant Pi checkout.</p>
       <div class="hero-actions">
-        <button class="btn" id="heroStartBtn" onclick="switchTab('sellerDash', document.getElementById('tabSellerDash'))">🏪 Seller Dashboard</button>
-        <button class="btn btn-outline" id="heroExploreBtn" onclick="switchTab('market', document.getElementById('tabMarket')); document.getElementById('searchInput').focus();">🛒 Explore Market</button>
+        <div class="hero-action-col">
+          <button class="btn" id="heroStartBtn" onclick="switchTab('sellerDash', document.getElementById('tabSellerDash'))">🏪 Seller Dashboard</button>
+          <p class="hero-action-desc" id="heroSellerDesc">Upload PDFs &amp; tools, keep 85% per sale, and track automatic weekend payouts.</p>
+        </div>
+        <div class="hero-action-col">
+          <button class="btn btn-outline" id="heroExploreBtn" onclick="switchTab('market', document.getElementById('tabMarket')); document.getElementById('searchInput').focus();">🛒 Explore Market</button>
+          <p class="hero-action-desc" id="heroExploreDesc">Browse digital products, pay with Pi, and download files instantly.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -536,7 +579,7 @@
       <div class="profile-hero">
         <div class="profile-avatar">🏪</div>
         <div class="profile-meta">
-          <h3>Seller Command Center — <span id="sdSellerHandle">@Guest_Pioneer</span></h3>
+          <h3>Seller Command Center — <span id="sdSellerHandle">Creator</span></h3>
           <p>Manage listings, monitor 15% platform fee deduction, and track automatic Pi App-to-User weekend payouts.</p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -1328,7 +1371,7 @@
       const elCount = document.getElementById("sdProductsCount");
       if (elCount) elCount.innerText = myProducts.length;
       const elHandle = document.getElementById("sdSellerHandle");
-      if (elHandle) elHandle.innerText = "@" + currentUser.username;
+      if (elHandle) elHandle.innerText = currentUser.username === "Guest_Pioneer" ? "Creator" : "@" + currentUser.username;
       const elGross = document.getElementById("sdGross");
       if (elGross) elGross.innerText = gross.toFixed(2) + " Pi";
       const elFee = document.getElementById("sdCommission");
@@ -1678,6 +1721,8 @@
         heroPill: "⚡ Powered by Pi Network", heroTitle: "Go from zero to selling digital goods.",
         heroDesc: "Discover PDFs, code, templates, and tools — or publish your own and keep 85% of every sale with instant Pi checkout.",
         heroStartBtn: "🏪 Seller Dashboard", heroExploreBtn: "🛒 Explore Market",
+        heroSellerDesc: "Upload PDFs & tools, keep 85% per sale, and track automatic weekend payouts.",
+        heroExploreDesc: "Browse digital products, pay with Pi, and download files instantly.",
         lblStatItems: "Live Products", lblStatComm: "Platform Fee", lblStatLimit: "Free Uploads/Downloads", lblStatMyQuota: "Used This Month",
         tabMarket: "🛒 Storefront", tabSellerDash: "🏪 Seller Dashboard", tabLibrary: "📚 My Library", tabProfile: "👤 Creator Profile", tabUpload: "📤 Publish Product", tabEarnings: "💰 Earnings & Payouts",
         tabPromo: "🚀 Promotions", tabAi: "🤖 AI Copy", tabAbout: "ℹ️ About Us", tabPrivacy: "🛡️ Privacy Policy", tabAdmin: "🔒 Admin",
@@ -1712,6 +1757,8 @@
         heroPill: "⚡ Pi Network द्वारा संचालित", heroTitle: "शून्य से डिजिटल प्रोडक्ट बेचना शुरू करें।",
         heroDesc: "PDF, कोड, टेम्पलेट और टूल्स खोजें — या अपना प्रोडक्ट पब्लिश करें और हर बिक्री का 85% रखें।",
         heroStartBtn: "🏪 सेलर डैशबोर्ड", heroExploreBtn: "🛒 मार्केट देखें",
+        heroSellerDesc: "PDF व टूल्स अपलोड करें, हर बिक्री का 85% कमाएँ और ऑटोमैटिक वीकेंड पेआउट ट्रैक करें।",
+        heroExploreDesc: "डिजिटल प्रोडक्ट्स देखें, Pi से पेमेंट करें और तुरंत फ़ाइल डाउनलोड करें।",
         lblStatItems: "लाइव प्रोडक्ट्स", lblStatComm: "प्लेटफ़ॉर्म शुल्क", lblStatLimit: "फ्री अपलोड/डाउनलोड", lblStatMyQuota: "इस महीने उपयोग",
         tabMarket: "🛒 स्टोरफ्रंट", tabSellerDash: "🏪 सेलर डैशबोर्ड", tabLibrary: "📚 मेरी लाइब्रेरी", tabProfile: "👤 क्रिएटर प्रोफ़ाइल", tabUpload: "📤 प्रोडक्ट पब्लिश", tabEarnings: "💰 कमाई व पेआउट",
         tabPromo: "🚀 प्रमोशन", tabAi: "🤖 AI कॉपी", tabAbout: "ℹ️ हमारे बारे में", tabPrivacy: "🛡️ गोपनीयता नीति", tabAdmin: "🔒 एडमिन",
@@ -1838,7 +1885,9 @@
       document.documentElement.lang = L.htmlLang;
       const map = {
         skipSplashBtn: L.skipSplash, appTagline: L.tagline, heroPill: L.heroPill, heroTitle: L.heroTitle, heroDesc: L.heroDesc,
-        heroStartBtn: L.heroStartBtn, heroExploreBtn: L.heroExploreBtn, lblStatItems: L.lblStatItems, lblStatComm: L.lblStatComm,
+        heroStartBtn: L.heroStartBtn, heroExploreBtn: L.heroExploreBtn,
+        heroSellerDesc: L.heroSellerDesc, heroExploreDesc: L.heroExploreDesc,
+        lblStatItems: L.lblStatItems, lblStatComm: L.lblStatComm,
         lblStatLimit: L.lblStatLimit, lblStatMyQuota: L.lblStatMyQuota, tabMarket: L.tabMarket, tabSellerDash: L.tabSellerDash,
         tabLibrary: L.tabLibrary, tabProfile: L.tabProfile, tabUpload: L.tabUpload, tabEarnings: L.tabEarnings,
         tabPromo: L.tabPromo, tabAi: L.tabAi, tabAbout: L.tabAbout, tabPrivacy: L.tabPrivacy, tabAdmin: L.tabAdmin,
