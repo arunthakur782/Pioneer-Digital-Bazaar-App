@@ -1930,31 +1930,29 @@
       if (id === "upload") loadAndResetUserQuota(currentUser.username);
     };
 
-    window.loginWithPi = async () => {
-      if (currentUser && currentUser.isLoggedIn) {
-        if (confirm("Logout karna hai?")) { localStorage.clear(); location.reload(); }
-        return;
-      }
-      try {
-        const auth = await Pi.authenticate(PI_AUTH_SCOPES, (p) => console.log("Incomplete payment:", p));
-        currentUser = { username: auth.user.username, isLoggedIn: true, isPiAuth: true };
-        document.getElementById("authBtn").innerText = "@" + currentUser.username;
-        showToast("Welcome, @" + currentUser.username);
-        await loadUserPurchases(currentUser.username);
-      } catch (err) {
-        currentUser = { username: "Guest_" + Math.floor(Math.random() * 900 + 100), isLoggedIn: true, isPiAuth: false };
-        document.getElementById("authBtn").innerText = currentUser.username;
-        showToast("Guest mode active (open in Pi Browser for Pi login).");
-      }
-      updateGuestBanner();
-      await loadAndResetUserQuota(currentUser.username);
-      subscribeUserOrders(currentUser.username);
-      window.renderMarket();
-      renderSellerDashboard();
-      renderLibrary();
-      renderEarnings();
-    };
+   window.loginWithPi = async () => {
+  if (currentUser && currentUser.isLoggedIn) {
+    if (confirm("Logout karna hai?")) {
+      localStorage.clear();
+      currentUser = { username: "Guest_" + Math.floor(Math.random() * 900 + 100), isLoggedIn: false, isPiAuth: false };
+      document.getElementById("authBtn").innerText = "Login with Pi";
+      showToast("Logged out successfully");
+    }
+    return;
+  }
 
+  try {
+    const auth = await Pi.authenticate(PI_AUTH_SCOPES, (p) => console.log("Incomplete payment:", p));
+    currentUser = { username: auth.user.username, isLoggedIn: true, isPiAuth: true };
+    document.getElementById("authBtn").innerText = "@" + currentUser.username;
+    showToast("Welcome, @" + currentUser.username);
+    await loadUserPurchases(currentUser.username);
+  } catch (err) {
+    currentUser = { username: "Guest_" + Math.floor(Math.random() * 900 + 100), isLoggedIn: true, isPiAuth: false };
+    document.getElementById("authBtn").innerText = currentUser.username;
+    showToast("Logged in as " + currentUser.username);
+  }
+};
     window.calcSplit = () => {
       if (document.getElementById("upIsFree").checked) return;
       const p = parseFloat(document.getElementById("upPrice").value) || 0;
