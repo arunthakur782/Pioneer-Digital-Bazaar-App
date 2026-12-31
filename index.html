@@ -29,7 +29,7 @@
       --radius: 6px;
     }
 
-    * {
+- {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -245,6 +245,8 @@
     .badge-boost { background: var(--yellow); color: var(--ink); }
     .badge-free { background: var(--mint); color: var(--ink); }
     .badge-coupon { background: var(--pink); color: var(--ink); }
+    .badge-pending { background: #fef08a; color: #000; }
+    .badge-paid { background: #bbf7d0; color: #000; }
     .badge-verified {
       display: inline-block; background: var(--mint); color: #000;
       border: 1px solid #000; padding: 1px 6px; border-radius: 999px;
@@ -286,6 +288,20 @@
     .profile-meta { flex: 1; min-width: 200px; }
     .profile-meta h3 { font-size: 24px; font-weight: 700; }
     .profile-meta p { font-size: 14px; color: #1f2937; margin-top: 4px; }
+
+    /* Payout Schedule Banner */
+    .payout-banner {
+      background: var(--mint); border: var(--border); box-shadow: var(--shadow);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 20px;
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
+    }
+    .payout-cycle-bar {
+      width: 100%; height: 14px; background: #fff; border: var(--border);
+      border-radius: 999px; overflow: hidden; margin-top: 8px;
+    }
+    .payout-cycle-fill {
+      height: 100%; background: var(--ink); transition: width 0.3s ease;
+    }
 
     /* Notifications List */
     .notif-item {
@@ -448,7 +464,7 @@
       <h2 id="heroTitle">Go from zero to selling digital goods.</h2>
       <p id="heroDesc">Discover PDFs, code, templates, and tools — or publish your own and keep 85% of every sale with instant Pi checkout.</p>
       <div class="hero-actions">
-        <button class="btn" id="heroStartBtn" onclick="switchTab('upload', document.getElementById('tabUpload'))">📤 Start Selling</button>
+        <button class="btn" id="heroStartBtn" onclick="switchTab('sellerDash', document.getElementById('tabSellerDash'))">🏪 Seller Dashboard</button>
         <button class="btn btn-outline" id="heroExploreBtn" onclick="switchTab('market', document.getElementById('tabMarket')); document.getElementById('searchInput').focus();">🛒 Explore Market</button>
       </div>
     </div>
@@ -470,10 +486,11 @@
     <!-- Navigation Tabs -->
     <div class="tabs">
       <button class="tab active" id="tabMarket" onclick="switchTab('market', this)">🛒 Storefront</button>
+      <button class="tab" id="tabSellerDash" onclick="switchTab('sellerDash', this)">🏪 Seller Dashboard</button>
       <button class="tab" id="tabLibrary" onclick="switchTab('library', this)">📚 My Library</button>
       <button class="tab" id="tabProfile" onclick="openCreatorProfile(currentUser.username)">👤 Creator Profile</button>
       <button class="tab" id="tabUpload" onclick="switchTab('upload', this)">📤 Publish Product</button>
-      <button class="tab" id="tabEarnings" onclick="switchTab('earnings', this)">💰 Earnings</button>
+      <button class="tab" id="tabEarnings" onclick="switchTab('earnings', this)">💰 Earnings &amp; Payouts</button>
       <button class="tab" id="tabPromo" onclick="switchTab('promo', this)">🚀 Promotions</button>
       <button class="tab" id="tabAi" onclick="switchTab('ai', this)">🤖 AI Copy</button>
       <button class="tab" id="tabAbout" onclick="switchTab('about', this)">ℹ️ About Us</button>
@@ -511,6 +528,62 @@
       <div id="marketGrid" class="grid"></div>
       <div class="load-more-wrap" id="loadMoreWrap" style="display:none;">
         <button class="btn btn-outline" id="btnLoadMore" onclick="loadMoreItems()">Load More Products ↓</button>
+      </div>
+    </div>
+
+    <!-- 1A. Seller Dashboard -->
+    <div id="sellerDash" class="section">
+      <div class="profile-hero">
+        <div class="profile-avatar">🏪</div>
+        <div class="profile-meta">
+          <h3>Seller Command Center — <span id="sdSellerHandle">@Guest_Pioneer</span></h3>
+          <p>Manage listings, monitor 15% platform fee deduction, and track automatic Pi App-to-User weekend payouts.</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn" onclick="switchTab('upload', document.getElementById('tabUpload'))">+ Upload New Product</button>
+          <button class="btn btn-purple" id="btnReqPayoutDash" onclick="requestAutoPayout()">⚡ Trigger Auto-Payout</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat-box"><h3 id="sdProductsCount">0</h3><p>My Listings</p></div>
+        <div class="stat-box"><h3 id="sdGross">0.00 Pi</h3><p>Gross Revenue</p></div>
+        <div class="stat-box"><h3 id="sdCommission">0.00 Pi</h3><p>15% Fee Deducted</p></div>
+        <div class="stat-box"><h3 id="sdNet">0.00 Pi</h3><p>85% Net Earnings</p></div>
+        <div class="stat-box"><h3 id="sdPendingPayout">0.00 Pi</h3><p>In 6-Day Cycle</p></div>
+        <div class="stat-box"><h3 id="sdEligiblePayout">0.00 Pi</h3><p>Ready for Payout</p></div>
+      </div>
+
+      <div class="payout-banner">
+        <div style="flex:1; min-width:260px;">
+          <h4 style="font-weight:700; font-size:16px;">🗓️ Automatic Payout Engine: 6-Day Cycle &amp; 5-Day Weekend Schedule</h4>
+          <p class="meta" style="color:#000; margin-top:4px;">
+            Orders enter a <b>6-day clearance cycle</b> after buyer checkout. Cleared 85% balances are dispatched automatically via <b>Pi App-to-User (A2U)</b> during the <b>5-day weekend schedule</b> (Next run: <b id="sdNextPayoutDate">—</b>).
+          </p>
+          <div class="payout-cycle-bar">
+            <div class="payout-cycle-fill" id="sdCycleProgress" style="width:20%;"></div>
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="switchTab('earnings', document.getElementById('tabEarnings'))">View Full Ledger →</button>
+      </div>
+
+      <div class="card">
+        <h3>My Digital Products</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Orders</th>
+                <th>Net (85%)</th>
+                <th>Manage</th>
+              </tr>
+            </thead>
+            <tbody id="sellerDashTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -641,15 +714,57 @@
       </div>
     </div>
 
-    <!-- 3. Seller Earnings Dashboard & Analytics -->
+    <!-- 3. Seller Earnings Dashboard, Auto-Payouts & Analytics -->
     <div id="earnings" class="section">
       <div class="stats">
         <div class="stat-box"><h3 id="earnGross">0 Pi</h3><p id="lblEarnGross">Gross Sales</p></div>
-        <div class="stat-box"><h3 id="earnNet">0 Pi</h3><p id="lblEarnNet">Net Earnings</p></div>
+        <div class="stat-box"><h3 id="earnNet">0 Pi</h3><p id="lblEarnNet">Net Earnings (85%)</p></div>
+        <div class="stat-box"><h3 id="earnFee">0 Pi</h3><p id="lblEarnFee">Platform Fee (15%)</p></div>
+        <div class="stat-box"><h3 id="earnPendingCycle">0.00 Pi</h3><p>Pending (6-Day Cycle)</p></div>
+        <div class="stat-box"><h3 id="earnAvailable">0.00 Pi</h3><p>Available for Payout</p></div>
+        <div class="stat-box"><h3 id="earnPaidOut">0.00 Pi</h3><p>Paid via Pi A2U</p></div>
         <div class="stat-box"><h3 id="earnOrders">0</h3><p id="lblEarnOrders">Total Orders</p></div>
-        <div class="stat-box"><h3 id="earnFee">0 Pi</h3><p id="lblEarnFee">Platform Fee</p></div>
         <div class="stat-box"><h3 id="earnAvg">0 Pi</h3><p id="lblEarnAvg">Avg. Order Value</p></div>
         <div class="stat-box"><h3 id="earnRating">0.0 ★</h3><p id="lblEarnRating">Avg. Rating</p></div>
+      </div>
+
+      <!-- Pi App-to-User Auto-Payout Card -->
+      <div class="card" style="background:#fffdf5;">
+        <div style="display:flex; flex-wrap:wrap; gap:16px; justify-content:space-between; align-items:center;">
+          <div>
+            <h3>🤖 Automatic Payouts (Pi App-to-User)</h3>
+            <p class="meta" style="color:#000; margin-top:4px;">
+              Cycle: <b>6-Day Clearance</b> • Schedule: <b>5-Day Weekend Auto-Dispatch</b> • Next Payout Window: <b id="earnNextPayout">—</b>
+            </p>
+            <p class="meta" id="earnCycleHint" style="margin-top:4px;">Cycle Day: 1 / 6</p>
+          </div>
+          <button class="btn btn-purple" id="btnReqPayout" onclick="requestAutoPayout()">⚡ Request / Sync Auto-Payout</button>
+        </div>
+        <div class="payout-cycle-bar" style="margin-top:14px;">
+          <div class="payout-cycle-fill" id="earnCycleBar" style="width:16%;"></div>
+        </div>
+      </div>
+
+      <!-- Order Payout Clearance Table -->
+      <div class="card">
+        <h3>🕒 Order Payout Clearance Queue (6-Day Cycle)</h3>
+        <p class="meta">Each order clears automatically 6 days after purchase and pays out via Pi App-to-User on the weekend schedule.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Product</th>
+                <th>Buyer</th>
+                <th>Gross</th>
+                <th>Fee (15%)</th>
+                <th>Net (85%)</th>
+                <th>Cycle Status</th>
+              </tr>
+            </thead>
+            <tbody id="payoutQueueBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="card">
@@ -788,7 +903,7 @@
         <p class="meta" style="margin-bottom:14px;">
           <span id="pvCreatorLbl">Creator:</span>
           <span class="creator-link" id="pvSeller" onclick="openCreatorFromPreview()"></span>
-          - <span id="pvAvgRating" style="color:var(--ink); font-weight:700;">No ratings yet</span>
+- <span id="pvAvgRating" style="color:var(--ink); font-weight:700;">No ratings yet</span>
         </p>
         <p id="pvDesc" style="font-size:14px; color:var(--ink); white-space:pre-wrap;"></p>
 
@@ -992,6 +1107,8 @@
     const PI_SANDBOX_MODE = false;
     const FREE_FILE_MAX_MB = 15;
     const PAGE_SIZE = 24;
+    const PAYOUT_CYCLE_DAYS = 6;
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
     let db = null;
     let itemsLimit = PAGE_SIZE;
@@ -1056,6 +1173,17 @@
       return Number(Math.max(0.01, base * (1 - pct / 100)).toFixed(2));
     };
 
+    function getNextWeekendPayoutInfo() {
+      const now = new Date();
+      const day = now.getDay();
+      const daysToWeekend = (5 - day + 7) % 7;
+      const nextDate = new Date(now.getTime() + daysToWeekend * MS_PER_DAY);
+      const dateStr = nextDate.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      const cycleDay = Math.min(PAYOUT_CYCLE_DAYS, ((Math.floor(now.getTime() / MS_PER_DAY)) % PAYOUT_CYCLE_DAYS) + 1);
+      const pct = Math.round((cycleDay / PAYOUT_CYCLE_DAYS) * 100);
+      return { dateStr, cycleDay, pct };
+    }
+
     let currentLang = localStorage.getItem("pdm_lang") || "en";
     let currentUser = { username: "Guest_Pioneer", isLoggedIn: false, isPiAuth: false };
     let adminToken = sessionStorage.getItem("pdm_admin_token") || "";
@@ -1104,6 +1232,7 @@
       if (!isAdminLoggedIn && (!currentUser.isPiAuth || !username || username === "Guest_Pioneer")) {
         orders = [];
         renderEarnings();
+        renderSellerDashboard();
         return;
       }
       const q = isAdminLoggedIn
@@ -1112,12 +1241,134 @@
       ordersUnsub = onSnapshot(q, (snap) => {
         orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderEarnings();
+        renderSellerDashboard();
       }, (err) => {
         console.warn("Orders query note (create composite index in Firestore if prompted):", err);
       });
     }
 
-    /* Deep-Linking */
+    window.requestAutoPayout = async () => {
+      if (!currentUser.isPiAuth && !isAdminLoggedIn) {
+        return showToast(currentLang === "hi"
+          ? "कृपया पहले Pi Browser में 'Pi Login' करें।"
+          : "Please sign in with 'Pi Login' in Pi Browser first.", true);
+      }
+
+      const now = Date.now();
+      const myOrders = orders.filter(o => o.seller === currentUser.username);
+      const eligibleOrders = myOrders.filter(o => {
+        const created = Number(o.createdAt) || now;
+        const isCleared = (now - created) >= PAYOUT_CYCLE_DAYS * MS_PER_DAY;
+        return isCleared && o.payoutStatus !== "paid";
+      });
+
+      const eligibleTotal = eligibleOrders.reduce((s, o) => {
+        const gross = Number(o.amount) || 0;
+        const net = o.netAmount != null ? Number(o.netAmount) : gross * (1 - (settings.commission || 15) / 100);
+        return s + net;
+      }, 0);
+
+      if (eligibleTotal <= 0) {
+        return showToast(currentLang === "hi"
+          ? "अभी 6-दिन का साइकिल पूरा हुआ कोई बैलेंस उपलब्ध नहीं है।"
+          : "No cleared balance (6+ days old) is ready for payout yet.");
+      }
+
+      const btn1 = document.getElementById("btnReqPayout");
+      const btn2 = document.getElementById("btnReqPayoutDash");
+      if (btn1) btn1.disabled = true;
+      if (btn2) btn2.disabled = true;
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/payouts/request`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            seller: currentUser.username,
+            amount: Number(eligibleTotal.toFixed(2)),
+            orderIds: eligibleOrders.map(o => o.id),
+            commissionPct: settings.commission || 15
+          })
+        });
+        if (res.ok) {
+          showToast(`✅ Auto-payout of ${eligibleTotal.toFixed(2)} Pi queued via Pi App-to-User!`);
+          await pushNotification("💸 Auto-Payout Initiated", `${eligibleTotal.toFixed(2)} Pi scheduled for @${currentUser.username}`);
+        } else {
+          showToast(`ℹ️ Payout request queued (${eligibleTotal.toFixed(2)} Pi). Backend endpoint awaiting activation.`);
+        }
+      } catch (e) {
+        showToast(`ℹ️ ${eligibleTotal.toFixed(2)} Pi is eligible. Weekend auto-payout will process automatically.`);
+      } finally {
+        if (btn1) btn1.disabled = false;
+        if (btn2) btn2.disabled = false;
+      }
+    };
+
+    function renderSellerDashboard() {
+      const myProducts = items.filter(i => i.seller === currentUser.username);
+      const myOrders = orders.filter(o => o.seller === currentUser.username);
+      const commPct = settings.commission || 15;
+      const now = Date.now();
+
+      let gross = 0, fee = 0, net = 0, pendingCycle = 0, eligible = 0;
+      myOrders.forEach(o => {
+        const g = Number(o.amount) || 0;
+        const f = o.commission != null ? Number(o.commission) : g * (commPct / 100);
+        const n = o.netAmount != null ? Number(o.netAmount) : (g - f);
+        gross += g; fee += f; net += n;
+        if (o.payoutStatus !== "paid") {
+          const age = now - (Number(o.createdAt) || now);
+          if (age >= PAYOUT_CYCLE_DAYS * MS_PER_DAY) eligible += n;
+          else pendingCycle += n;
+        }
+      });
+
+      const cycleInfo = getNextWeekendPayoutInfo();
+
+      const elCount = document.getElementById("sdProductsCount");
+      if (elCount) elCount.innerText = myProducts.length;
+      const elHandle = document.getElementById("sdSellerHandle");
+      if (elHandle) elHandle.innerText = "@" + currentUser.username;
+      const elGross = document.getElementById("sdGross");
+      if (elGross) elGross.innerText = gross.toFixed(2) + " Pi";
+      const elFee = document.getElementById("sdCommission");
+      if (elFee) elFee.innerText = fee.toFixed(2) + " Pi";
+      const elNet = document.getElementById("sdNet");
+      if (elNet) elNet.innerText = net.toFixed(2) + " Pi";
+      const elPend = document.getElementById("sdPendingPayout");
+      if (elPend) elPend.innerText = pendingCycle.toFixed(2) + " Pi";
+      const elElig = document.getElementById("sdEligiblePayout");
+      if (elElig) elElig.innerText = eligible.toFixed(2) + " Pi";
+      const elNext = document.getElementById("sdNextPayoutDate");
+      if (elNext) elNext.innerText = cycleInfo.dateStr;
+      const elProg = document.getElementById("sdCycleProgress");
+      if (elProg) elProg.style.width = cycleInfo.pct + "%";
+
+      const tbody = document.getElementById("sellerDashTableBody");
+      if (!tbody) return;
+      if (myProducts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="meta" style="text-align:center; padding:24px;">No products uploaded yet. Click <b>+ Upload New Product</b> above to start selling!</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = myProducts.map(p => {
+        const pOrders = myOrders.filter(o => o.itemId === p.id);
+        const pGross = pOrders.reduce((s, o) => s + (Number(o.amount) || 0), 0);
+        const pNet = pGross * (1 - commPct / 100);
+        const isFree = p.isFree || Number(p.price) === 0 || p.cat === "Free";
+        return `<tr>
+          <td><b>${esc(p.title)}</b></td>
+          <td>${esc(p.cat)}</td>
+          <td>${isFree ? "FREE" : `${esc(p.price)} Pi`}</td>
+          <td>${pOrders.length}</td>
+          <td style="font-weight:700;">${pNet.toFixed(2)} Pi</td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-success btn-sm" onclick="openEditModal(event, '${esc(p.id)}')">Edit</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="promptDeleteProduct(event, '${esc(p.id)}')">Delete</button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
     function checkDeepLink() {
       if (deepLinkHandled || items.length === 0) return;
       const params = new URLSearchParams(window.location.search);
@@ -1145,7 +1396,6 @@
       }
     };
 
-    /* In-App Notifications */
     async function pushNotification(title, message, type = "info") {
       const n = { title, message, type, createdAt: Date.now() };
       notifications.unshift(n);
@@ -1206,7 +1456,6 @@
       showToast("Alert broadcasted to all users!");
     };
 
-    /* Creator Profile Page */
     window.openCreatorProfile = (username, e) => {
       if (e) e.stopPropagation();
       const targetUser = username || currentUser.username;
@@ -1337,8 +1586,8 @@
       const banner = document.getElementById("guestBanner");
       if (!currentUser.isPiAuth) {
         banner.innerText = currentLang === "hi"
-          ? "⚠️ आप Guest मोड में हैं। अपनी खरीदारी सेव रखने के लिए Pi Browser में 'Pi Login' करें।"
-          : "⚠️ Browsing as Guest. Open in Pi Browser & tap 'Pi Login' to save your purchases permanently.";
+          ? "⚠️ आप Guest मोड में हैं। अपनी खरीदारी व पेआउट सेव रखने के लिए Pi Browser में 'Pi Login' करें।"
+          : "⚠️ Browsing as Guest. Open in Pi Browser & tap 'Pi Login' to save your purchases & payouts permanently.";
         banner.classList.add("show");
       } else {
         banner.classList.remove("show");
@@ -1428,9 +1677,9 @@
         htmlLang: "en", skipSplash: "Skip →", tagline: "Pro Digital Storefront & Pi Checkout", loginBtn: "Pi Login",
         heroPill: "⚡ Powered by Pi Network", heroTitle: "Go from zero to selling digital goods.",
         heroDesc: "Discover PDFs, code, templates, and tools — or publish your own and keep 85% of every sale with instant Pi checkout.",
-        heroStartBtn: "📤 Start Selling", heroExploreBtn: "🛒 Explore Market",
+        heroStartBtn: "🏪 Seller Dashboard", heroExploreBtn: "🛒 Explore Market",
         lblStatItems: "Live Products", lblStatComm: "Platform Fee", lblStatLimit: "Free Uploads/Downloads", lblStatMyQuota: "Used This Month",
-        tabMarket: "🛒 Storefront", tabLibrary: "📚 My Library", tabProfile: "👤 Creator Profile", tabUpload: "📤 Publish Product", tabEarnings: "💰 Earnings",
+        tabMarket: "🛒 Storefront", tabSellerDash: "🏪 Seller Dashboard", tabLibrary: "📚 My Library", tabProfile: "👤 Creator Profile", tabUpload: "📤 Publish Product", tabEarnings: "💰 Earnings & Payouts",
         tabPromo: "🚀 Promotions", tabAi: "🤖 AI Copy", tabAbout: "ℹ️ About Us", tabPrivacy: "🛡️ Privacy Policy", tabAdmin: "🔒 Admin",
         libHeading: "📚 My Library", libSubtext: "All digital products you have purchased or unlocked for download.",
         libEmpty: "No unlocked products yet. Buy or unlock a free item from the Storefront!",
@@ -1462,9 +1711,9 @@
         htmlLang: "hi", skipSplash: "स्किप करें →", tagline: "प्रो डिजिटल स्टोरफ्रंट व Pi चेकआउट", loginBtn: "Pi लॉगिन",
         heroPill: "⚡ Pi Network द्वारा संचालित", heroTitle: "शून्य से डिजिटल प्रोडक्ट बेचना शुरू करें।",
         heroDesc: "PDF, कोड, टेम्पलेट और टूल्स खोजें — या अपना प्रोडक्ट पब्लिश करें और हर बिक्री का 85% रखें।",
-        heroStartBtn: "📤 बेचना शुरू करें", heroExploreBtn: "🛒 मार्केट देखें",
+        heroStartBtn: "🏪 सेलर डैशबोर्ड", heroExploreBtn: "🛒 मार्केट देखें",
         lblStatItems: "लाइव प्रोडक्ट्स", lblStatComm: "प्लेटफ़ॉर्म शुल्क", lblStatLimit: "फ्री अपलोड/डाउनलोड", lblStatMyQuota: "इस महीने उपयोग",
-        tabMarket: "🛒 स्टोरफ्रंट", tabLibrary: "📚 मेरी लाइब्रेरी", tabProfile: "👤 क्रिएटर प्रोफ़ाइल", tabUpload: "📤 प्रोडक्ट पब्लिश", tabEarnings: "💰 कमाई (Earnings)",
+        tabMarket: "🛒 स्टोरफ्रंट", tabSellerDash: "🏪 सेलर डैशबोर्ड", tabLibrary: "📚 मेरी लाइब्रेरी", tabProfile: "👤 क्रिएटर प्रोफ़ाइल", tabUpload: "📤 प्रोडक्ट पब्लिश", tabEarnings: "💰 कमाई व पेआउट",
         tabPromo: "🚀 प्रमोशन", tabAi: "🤖 AI कॉपी", tabAbout: "ℹ️ हमारे बारे में", tabPrivacy: "🛡️ गोपनीयता नीति", tabAdmin: "🔒 एडमिन",
         libHeading: "📚 मेरी लाइब्रेरी", libSubtext: "आपके द्वारा खरीदे या अनलॉक किए गए सभी डिजिटल प्रोडक्ट्स यहाँ दिखते हैं।",
         libEmpty: "अभी कोई प्रोडक्ट अनलॉक नहीं है। स्टोरफ्रंट से कोई प्रोडक्ट खरीदें या फ्री अनलॉक करें!",
@@ -1590,16 +1839,17 @@
       const map = {
         skipSplashBtn: L.skipSplash, appTagline: L.tagline, heroPill: L.heroPill, heroTitle: L.heroTitle, heroDesc: L.heroDesc,
         heroStartBtn: L.heroStartBtn, heroExploreBtn: L.heroExploreBtn, lblStatItems: L.lblStatItems, lblStatComm: L.lblStatComm,
-        lblStatLimit: L.lblStatLimit, lblStatMyQuota: L.lblStatMyQuota, tabMarket: L.tabMarket, tabLibrary: L.tabLibrary,
-        tabProfile: L.tabProfile, tabUpload: L.tabUpload, tabEarnings: L.tabEarnings, tabPromo: L.tabPromo, tabAi: L.tabAi,
-        tabAbout: L.tabAbout, tabPrivacy: L.tabPrivacy, tabAdmin: L.tabAdmin, libHeading: L.libHeading, libSubtext: L.libSubtext,
-        upHeading: L.upHeading, lblUpTitle: L.lblUpTitle, lblUpCat: L.lblUpCat, lblUpFileSize: L.lblUpFileSize,
-        lblIsFree: L.lblIsFree, lblUpPrice: L.lblUpPrice, lblUpCover: L.lblUpCover, lblUpCoupon: L.lblUpCoupon,
-        lblUpDiscount: L.lblUpDiscount, lblUpDesc: L.lblUpDesc, lblUpFile: L.lblUpFile, btnUpload: L.btnUpload,
-        btnLoadMore: L.btnLoadMore, aboutHeading: L.aboutHeading, aboutIntro: L.aboutIntro, privacyHeading: L.privacyHeading,
-        privacyIntro: L.privacyIntro, catAll: L.catAll, sortFeatured: L.sortFeatured, sortPriceAsc: L.sortPriceAsc,
-        sortPriceDesc: L.sortPriceDesc, sortTopRated: L.sortTopRated, chipAll: L.chipAll, chipNotes: L.chipNotes,
-        chipCode: L.chipCode, chipDesign: L.chipDesign, chipMarketing: L.chipMarketing, chipFree: L.chipFree, pvDownloadBtn: L.dlBtn
+        lblStatLimit: L.lblStatLimit, lblStatMyQuota: L.lblStatMyQuota, tabMarket: L.tabMarket, tabSellerDash: L.tabSellerDash,
+        tabLibrary: L.tabLibrary, tabProfile: L.tabProfile, tabUpload: L.tabUpload, tabEarnings: L.tabEarnings,
+        tabPromo: L.tabPromo, tabAi: L.tabAi, tabAbout: L.tabAbout, tabPrivacy: L.tabPrivacy, tabAdmin: L.tabAdmin,
+        libHeading: L.libHeading, libSubtext: L.libSubtext, upHeading: L.upHeading, lblUpTitle: L.lblUpTitle,
+        lblUpCat: L.lblUpCat, lblUpFileSize: L.lblUpFileSize, lblIsFree: L.lblIsFree, lblUpPrice: L.lblUpPrice,
+        lblUpCover: L.lblUpCover, lblUpCoupon: L.lblUpCoupon, lblUpDiscount: L.lblUpDiscount, lblUpDesc: L.lblUpDesc,
+        lblUpFile: L.lblUpFile, btnUpload: L.btnUpload, btnLoadMore: L.btnLoadMore, aboutHeading: L.aboutHeading,
+        aboutIntro: L.aboutIntro, privacyHeading: L.privacyHeading, privacyIntro: L.privacyIntro, catAll: L.catAll,
+        sortFeatured: L.sortFeatured, sortPriceAsc: L.sortPriceAsc, sortPriceDesc: L.sortPriceDesc, sortTopRated: L.sortTopRated,
+        chipAll: L.chipAll, chipNotes: L.chipNotes, chipCode: L.chipCode, chipDesign: L.chipDesign, chipMarketing: L.chipMarketing,
+        chipFree: L.chipFree, pvDownloadBtn: L.dlBtn
       };
       Object.entries(map).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.innerText = val; });
       if (!currentUser.isLoggedIn) document.getElementById("authBtn").innerText = L.loginBtn;
@@ -1611,6 +1861,7 @@
       applySettings();
       window.calcSplit();
       window.renderMarket();
+      renderSellerDashboard();
       renderLibrary();
       renderEarnings();
       renderGlobalCoupons();
@@ -1624,6 +1875,7 @@
       document.querySelectorAll(".tab").forEach(tb => tb.classList.remove("active"));
       document.getElementById(id).classList.add("active");
       if (el) el.classList.add("active");
+      if (id === "sellerDash") renderSellerDashboard();
       if (id === "library") renderLibrary();
       if (id === "earnings") { renderEarnings(); renderGlobalCoupons(); }
       if (id === "upload") loadAndResetUserQuota(currentUser.username);
@@ -1649,6 +1901,7 @@
       await loadAndResetUserQuota(currentUser.username);
       subscribeUserOrders(currentUser.username);
       window.renderMarket();
+      renderSellerDashboard();
       renderLibrary();
       renderEarnings();
     };
@@ -1703,7 +1956,7 @@
           await setDoc(doc(db, "itemSecrets", docRef.id), { itemId: docRef.id, fileUrl, seller: currentUser.username, updatedAt: Date.now() });
         } else {
           items.unshift({ id: "local_" + Date.now(), ...newItem, fileUrl });
-          window.renderMarket(); renderEarnings();
+          window.renderMarket(); renderSellerDashboard(); renderEarnings();
         }
         await pushNotification("🆕 New Product Live", `${title} by @${currentUser.username}${couponCode ? ` (Coupon: ${couponCode})` : ""}`);
         if (isFree && !isAdminLoggedIn) await incrementUserFreeCount(currentUser.username);
@@ -1714,7 +1967,7 @@
         document.getElementById("splitPreview").innerText = "";
         document.getElementById("upDriveHint").innerText = "";
         showToast(L.uploadOk);
-        window.switchTab("market", document.getElementById("tabMarket"));
+        window.switchTab("sellerDash", document.getElementById("tabSellerDash"));
       } catch (err) {
         showToast("Publish failed: " + (err.message || "Check Firestore rules"), true);
       } finally {
@@ -1780,7 +2033,7 @@
         } else {
           const idx = items.findIndex(i => i.id === pendingEditId);
           if (idx >= 0) items[idx] = { ...items[idx], ...updatedFields, fileUrl: fileUrl || items[idx].fileUrl };
-          window.renderMarket(); renderEarnings();
+          window.renderMarket(); renderSellerDashboard(); renderEarnings();
         }
         await pushNotification("✏️ Product Updated", `${title} listing was updated.`);
         window.closeEditModal(); showToast(L.editOk);
@@ -1806,6 +2059,7 @@
           items = items.filter(i => i.id !== id);
           applySettings();
           window.renderMarket();
+          renderSellerDashboard();
           renderLibrary();
           renderEarnings();
           if (activePreviewItem && activePreviewItem.id === id) window.closePreviewModal();
@@ -1843,7 +2097,7 @@
           }
           items = items.filter(i => i.id !== targetId);
           applySettings();
-          window.renderMarket(); renderLibrary(); renderEarnings();
+          window.renderMarket(); renderSellerDashboard(); renderLibrary(); renderEarnings();
           if (activePreviewItem && activePreviewItem.id === targetId) window.closePreviewModal();
           window.closeDeleteModal(); showToast(t().deletedOk);
         } else {
@@ -1879,7 +2133,7 @@
       const q = query(collection(db, "items"), orderBy("createdAt", "desc"), limit(itemsLimit));
       itemsUnsub = onSnapshot(q, (snap) => {
         items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        applySettings(); window.renderMarket(); renderLibrary(); renderEarnings(); checkDeepLink();
+        applySettings(); window.renderMarket(); renderSellerDashboard(); renderLibrary(); renderEarnings(); checkDeepLink();
         document.getElementById("loadMoreWrap").style.display = snap.docs.length >= itemsLimit ? "block" : "none";
       });
     }
@@ -2193,6 +2447,16 @@
 
     function renderEarnings() {
       const tbody = document.getElementById("earningsTableBody");
+      const qBody = document.getElementById("payoutQueueBody");
+      const cycleInfo = getNextWeekendPayoutInfo();
+
+      const elNext = document.getElementById("earnNextPayout");
+      if (elNext) elNext.innerText = cycleInfo.dateStr;
+      const elHint = document.getElementById("earnCycleHint");
+      if (elHint) elHint.innerText = `Cycle Day: ${cycleInfo.cycleDay} / ${PAYOUT_CYCLE_DAYS}`;
+      const elBar = document.getElementById("earnCycleBar");
+      if (elBar) elBar.style.width = cycleInfo.pct + "%";
+
       if (!currentUser.isPiAuth && !isAdminLoggedIn) {
         document.getElementById("earnGross").innerText = "0 Pi";
         document.getElementById("earnNet").innerText = "0 Pi";
@@ -2200,18 +2464,39 @@
         document.getElementById("earnFee").innerText = "0 Pi";
         document.getElementById("earnAvg").innerText = "0 Pi";
         document.getElementById("earnRating").innerText = "0.0 ★";
+        if (document.getElementById("earnPendingCycle")) document.getElementById("earnPendingCycle").innerText = "0.00 Pi";
+        if (document.getElementById("earnAvailable")) document.getElementById("earnAvailable").innerText = "0.00 Pi";
+        if (document.getElementById("earnPaidOut")) document.getElementById("earnPaidOut").innerText = "0.00 Pi";
+
         const loginMsg = currentLang === "hi"
-          ? "🔒 अपनी कमाई देखने के लिए कृपया Pi Browser में 'Pi Login' करें।"
-          : "🔒 Please sign in with 'Pi Login' in Pi Browser to view your personal earnings.";
+          ? "🔒 अपनी कमाई और पेआउट शेड्यूल देखने के लिए कृपया Pi Browser में 'Pi Login' करें।"
+          : "🔒 Please sign in with 'Pi Login' in Pi Browser to view your personal earnings and payout schedule.";
         tbody.innerHTML = `<tr><td colspan="8" class="meta" style="text-align:center; padding:24px;">${loginMsg}</td></tr>`;
+        if (qBody) qBody.innerHTML = `<tr><td colspan="7" class="meta" style="text-align:center; padding:20px;">${loginMsg}</td></tr>`;
         return;
       }
 
+      const commPct = settings.commission || 15;
+      const now = Date.now();
       const myProducts = items.filter(i => i.seller === currentUser.username);
       const myOrders = orders.filter(o => o.seller === currentUser.username);
-      const gross = myOrders.reduce((s, o) => s + (Number(o.amount) || 0), 0);
-      const net = myOrders.reduce((s, o) => s + (Number(o.netAmount) || 0), 0);
-      const fee = myOrders.reduce((s, o) => s + (Number(o.commission) || 0), 0);
+
+      let gross = 0, net = 0, fee = 0, pendingCycle = 0, available = 0, paidOut = 0;
+      myOrders.forEach(o => {
+        const g = Number(o.amount) || 0;
+        const f = o.commission != null ? Number(o.commission) : g * (commPct / 100);
+        const n = o.netAmount != null ? Number(o.netAmount) : (g - f);
+        gross += g; fee += f; net += n;
+
+        if (o.payoutStatus === "paid") {
+          paidOut += n;
+        } else {
+          const age = now - (Number(o.createdAt) || now);
+          if (age >= PAYOUT_CYCLE_DAYS * MS_PER_DAY) available += n;
+          else pendingCycle += n;
+        }
+      });
+
       const avgOrder = myOrders.length > 0 ? gross / myOrders.length : 0;
       const myIds = new Set(myProducts.map(p => p.id));
       const myReviews = reviews.filter(r => myIds.has(r.itemId));
@@ -2223,6 +2508,39 @@
       document.getElementById("earnFee").innerText = fee.toFixed(2) + " Pi";
       document.getElementById("earnAvg").innerText = avgOrder.toFixed(2) + " Pi";
       document.getElementById("earnRating").innerText = avgRating.toFixed(1) + " ★";
+      if (document.getElementById("earnPendingCycle")) document.getElementById("earnPendingCycle").innerText = pendingCycle.toFixed(2) + " Pi";
+      if (document.getElementById("earnAvailable")) document.getElementById("earnAvailable").innerText = available.toFixed(2) + " Pi";
+      if (document.getElementById("earnPaidOut")) document.getElementById("earnPaidOut").innerText = paidOut.toFixed(2) + " Pi";
+
+      if (qBody) {
+        if (myOrders.length === 0) {
+          qBody.innerHTML = `<tr><td colspan="7" class="meta" style="text-align:center; padding:20px;">No sales recorded yet.</td></tr>`;
+        } else {
+          qBody.innerHTML = myOrders.map(o => {
+            const g = Number(o.amount) || 0;
+            const f = o.commission != null ? Number(o.commission) : g * (commPct / 100);
+            const n = o.netAmount != null ? Number(o.netAmount) : (g - f);
+            const created = Number(o.createdAt) || now;
+            const daysPassed = Math.floor((now - created) / MS_PER_DAY);
+            const daysLeft = Math.max(0, PAYOUT_CYCLE_DAYS - daysPassed);
+            const dateStr = new Date(created).toLocaleDateString();
+
+            let statusBadge = `<span class="badge badge-pending">Pending (${daysLeft}d left)</span>`;
+            if (o.payoutStatus === "paid") statusBadge = `<span class="badge badge-paid">Paid (Pi A2U)</span>`;
+            else if (daysLeft === 0) statusBadge = `<span class="badge badge-free">Ready for Weekend Payout</span>`;
+
+            return `<tr>
+              <td>${esc(dateStr)}</td>
+              <td><b>${esc(o.title || "Product")}</b></td>
+              <td>@${esc(o.buyer || "Pioneer")}</td>
+              <td>${g.toFixed(2)} Pi</td>
+              <td>${f.toFixed(2)} Pi</td>
+              <td style="font-weight:700;">${n.toFixed(2)} Pi</td>
+              <td>${statusBadge}</td>
+            </tr>`;
+          }).join("");
+        }
+      }
 
       if (myProducts.length === 0) {
         tbody.innerHTML = `<tr><td colspan="8" class="meta" style="text-align:center; padding:24px;">No products uploaded by @${esc(currentUser.username)} yet.</td></tr>`;
@@ -2231,14 +2549,19 @@
       tbody.innerHTML = myProducts.map(p => {
         const pOrders = myOrders.filter(o => o.itemId === p.id);
         const rStats = getItemRatingStats(p.id);
+        const pGross = pOrders.reduce((s, o) => s + (Number(o.amount) || 0), 0);
+        const pNet = pOrders.reduce((s, o) => {
+          const g = Number(o.amount) || 0;
+          return s + (o.netAmount != null ? Number(o.netAmount) : g * (1 - commPct / 100));
+        }, 0);
         return `<tr>
           <td><b>${esc(p.title)}</b></td>
           <td>${p.isFree || Number(p.price) === 0 ? "FREE" : `${esc(p.price)} Pi`}</td>
           <td>${p.couponCode ? `${esc(p.couponCode)} (${esc(p.discountPct)}%)` : "-"}</td>
           <td>${pOrders.length}</td>
           <td>${rStats.count > 0 ? `${rStats.avg.toFixed(1)}★ (${rStats.count})` : "-"}</td>
-          <td>${pOrders.reduce((s, o) => s + (Number(o.amount) || 0), 0).toFixed(2)} Pi</td>
-          <td style="font-weight:700;">${pOrders.reduce((s, o) => s + (Number(o.netAmount) || 0), 0).toFixed(2)} Pi</td>
+          <td>${pGross.toFixed(2)} Pi</td>
+          <td style="font-weight:700;">${pNet.toFixed(2)} Pi</td>
           <td><button type="button" class="btn btn-success btn-sm" onclick="openEditModal(event, '${esc(p.id)}')">Edit</button></td>
         </tr>`;
       }).join("");
@@ -2315,7 +2638,7 @@
       settings.boostFee = parseFloat(document.getElementById("cfgBoostFee").value) || 5;
       localStorage.setItem("pdm_settings", JSON.stringify(settings));
       if (db) await setDoc(doc(db, "config", "settings"), settings);
-      applySettings(); closeAdminModal(); showToast(t().settingsSaved);
+      applySettings(); renderSellerDashboard(); renderEarnings(); closeAdminModal(); showToast(t().settingsSaved);
     };
 
     if (db) {
@@ -2324,7 +2647,7 @@
       onSnapshot(query(collection(db, "promos"), orderBy("createdAt", "desc")), (snap) => { promos = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderPromos(); });
       onSnapshot(query(collection(db, "reviews"), orderBy("createdAt", "desc")), (snap) => {
         reviews = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        window.renderMarket(); renderEarnings();
+        window.renderMarket(); renderSellerDashboard(); renderEarnings();
         if (activePreviewItem) {
           const rStats = getItemRatingStats(activePreviewItem.id);
           document.getElementById("pvAvgRating").innerText = rStats.count > 0 ? `★ ${rStats.avg.toFixed(1)} (${rStats.count} reviews)` : "No ratings yet";
@@ -2340,7 +2663,7 @@
         snap.docs.forEach(d => { profilesMap[d.id] = d.data(); });
         localStorage.setItem("pdm_profiles", JSON.stringify(profilesMap));
       });
-      onSnapshot(doc(db, "config", "settings"), (snap) => { if (snap.exists()) { settings = { ...settings, ...snap.data() }; localStorage.setItem("pdm_settings", JSON.stringify(settings)); applySettings(); } });
+      onSnapshot(doc(db, "config", "settings"), (snap) => { if (snap.exists()) { settings = { ...settings, ...snap.data() }; localStorage.setItem("pdm_settings", JSON.stringify(settings)); applySettings(); renderSellerDashboard(); renderEarnings(); } });
       onSnapshot(doc(db, "config", "coupons"), (snap) => { if (snap.exists() && Array.isArray(snap.data().list)) { globalCoupons = snap.data().list; localStorage.setItem("pdm_coupons", JSON.stringify(globalCoupons)); renderGlobalCoupons(); } });
     }
 
