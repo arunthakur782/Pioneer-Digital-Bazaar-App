@@ -1308,7 +1308,7 @@
     function subscribeUserOrders(username) {
       if (!db) return;
       if (ordersUnsub) ordersUnsub();
-      if (!isAdminLoggedIn && (!currentUser.isPiAuth || !username || username === "Guest_Pioneer")) {
+      if (!isAdminLoggedIn && !username) {
         orders = [];
         renderEarnings();
         renderSellerDashboard();
