@@ -2488,7 +2488,7 @@
         await window.loginWithPi();
         if (!currentUser.isPiAuth) return;
       }
-
+if (isAdminLoggedIn) { unlockItem(item.id); showToast("Admin access: Unlocked free!"); return; }
       const finalAmount = calcDiscountedPrice(item.price, activeDiscountPct);
       Pi.createPayment({
         amount: finalAmount,
