@@ -29,7 +29,7 @@
       --radius: 6px;
     }
 
-- {
+    * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -946,7 +946,7 @@
         <p class="meta" style="margin-bottom:14px;">
           <span id="pvCreatorLbl">Creator:</span>
           <span class="creator-link" id="pvSeller" onclick="openCreatorFromPreview()"></span>
-- <span id="pvAvgRating" style="color:var(--ink); font-weight:700;">No ratings yet</span>
+          • <span id="pvAvgRating" style="color:var(--ink); font-weight:700;">No ratings yet</span>
         </p>
         <p id="pvDesc" style="font-size:14px; color:var(--ink); white-space:pre-wrap;"></p>
 
@@ -1147,7 +1147,7 @@
 
     const BACKEND_URL = "https://pioneer-digital-bazaar-backend.vercel.app";
     const PI_AUTH_SCOPES = ["username", "payments"];
-    const PI_SANDBOX_MODE = false;
+    const PI_SANDBOX_MODE = false; // Set to true when testing in Pi Sandbox
     const FREE_FILE_MAX_MB = 15;
     const PAGE_SIZE = 24;
     const PAYOUT_CYCLE_DAYS = 6;
@@ -1269,6 +1269,42 @@
     const getMaxFreeSizeMB = () => Number(settings.maxSizeMB) || FREE_FILE_MAX_MB;
     const isUnlocked = (itemId) => unlockedIds.includes(itemId);
 
+    async function handleIncompletePayment(payment) {
+      if (!payment || !payment.identifier) return;
+      const paymentId = payment.identifier;
+      const txid = payment.transaction?.txid;
+      try {
+        if (txid) {
+          const res = await fetch(`${BACKEND_URL}/api/payments/complete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              paymentId,
+              txid,
+              itemId: payment.metadata?.itemId || "",
+              buyer: payment.metadata?.buyer || currentUser.username,
+              coupon: payment.metadata?.coupon || ""
+            })
+          });
+          if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            if (payment.metadata?.itemId) {
+              markUnlocked(payment.metadata.itemId, data.fileUrl || "");
+            }
+            showToast("✅ Pending Pi payment completed automatically!");
+          }
+        } else {
+          await fetch(`${BACKEND_URL}/api/payments/cancel`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paymentId })
+          });
+        }
+      } catch (e) {
+        console.warn("Incomplete payment handling error:", e);
+      }
+    }
+
     function subscribeUserOrders(username) {
       if (!db) return;
       if (ordersUnsub) ordersUnsub();
@@ -1302,7 +1338,7 @@
       const eligibleOrders = myOrders.filter(o => {
         const created = Number(o.createdAt) || now;
         const isCleared = (now - created) >= PAYOUT_CYCLE_DAYS * MS_PER_DAY;
-        return isCleared && o.payoutStatus !== "paid";
+        return isCleared && o.payoutStatus !== "paid" && o.payoutStatus !== "requested";
       });
 
       const eligibleTotal = eligibleOrders.reduce((s, o) => {
@@ -1328,19 +1364,18 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             seller: currentUser.username,
-            amount: Number(eligibleTotal.toFixed(2)),
-            orderIds: eligibleOrders.map(o => o.id),
-            commissionPct: settings.commission || 15
+            orderIds: eligibleOrders.map(o => o.id)
           })
         });
-        if (res.ok) {
-          showToast(`✅ Auto-payout of ${eligibleTotal.toFixed(2)} Pi queued via Pi App-to-User!`);
-          await pushNotification("💸 Auto-Payout Initiated", `${eligibleTotal.toFixed(2)} Pi scheduled for @${currentUser.username}`);
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          showToast(`✅ Auto-payout of ${data.amount} Pi queued via Pi App-to-User!`);
+          await pushNotification("💸 Auto-Payout Initiated", `${data.amount} Pi scheduled for @${currentUser.username}`);
         } else {
-          showToast(`ℹ️ Payout request queued (${eligibleTotal.toFixed(2)} Pi). Backend endpoint awaiting activation.`);
+          showToast(data.error || "Could not queue payout request.", true);
         }
       } catch (e) {
-        showToast(`ℹ️ ${eligibleTotal.toFixed(2)} Pi is eligible. Weekend auto-payout will process automatically.`);
+        showToast("Network error while requesting payout.", true);
       } finally {
         if (btn1) btn1.disabled = false;
         if (btn2) btn2.disabled = false;
@@ -1359,7 +1394,7 @@
         const f = o.commission != null ? Number(o.commission) : g * (commPct / 100);
         const n = o.netAmount != null ? Number(o.netAmount) : (g - f);
         gross += g; fee += f; net += n;
-        if (o.payoutStatus !== "paid") {
+        if (o.payoutStatus !== "paid" && o.payoutStatus !== "requested") {
           const age = now - (Number(o.createdAt) || now);
           if (age >= PAYOUT_CYCLE_DAYS * MS_PER_DAY) eligible += n;
           else pendingCycle += n;
@@ -1930,29 +1965,43 @@
       if (id === "upload") loadAndResetUserQuota(currentUser.username);
     };
 
-   window.loginWithPi = async () => {
-  if (currentUser && currentUser.isLoggedIn) {
-    if (confirm("Logout karna hai?")) {
-      localStorage.clear();
-      currentUser = { username: "Guest_" + Math.floor(Math.random() * 900 + 100), isLoggedIn: false, isPiAuth: false };
-      document.getElementById("authBtn").innerText = "Login with Pi";
-      showToast("Logged out successfully");
-    }
-    return;
-  }
+    window.loginWithPi = async () => {
+      if (currentUser && currentUser.isLoggedIn) {
+        if (confirm("Logout karna hai?")) {
+          currentUser = { username: "Guest_Pioneer", isLoggedIn: false, isPiAuth: false };
+          document.getElementById("authBtn").innerText = t().loginBtn;
+          updateGuestBanner();
+          subscribeUserOrders(currentUser.username);
+          renderEarnings();
+          renderSellerDashboard();
+          showToast("Logged out successfully");
+        }
+        return;
+      }
 
-  try {
-    const auth = await Pi.authenticate(PI_AUTH_SCOPES, (p) => console.log("Incomplete payment:", p));
-    currentUser = { username: auth.user.username, isLoggedIn: true, isPiAuth: true };
-    document.getElementById("authBtn").innerText = "@" + currentUser.username;
-    showToast("Welcome, @" + currentUser.username);
-    await loadUserPurchases(currentUser.username);
-  } catch (err) {
-    currentUser = { username: "Guest_" + Math.floor(Math.random() * 900 + 100), isLoggedIn: true, isPiAuth: false };
-    document.getElementById("authBtn").innerText = currentUser.username;
-    showToast("Logged in as " + currentUser.username);
-  }
-};
+      if (!window.Pi) {
+        return showToast("Please open in Pi Browser to sign in with Pi.", true);
+      }
+
+      try {
+        const auth = await Pi.authenticate(PI_AUTH_SCOPES, handleIncompletePayment);
+        currentUser = { username: auth.user.username, isLoggedIn: true, isPiAuth: true };
+        document.getElementById("authBtn").innerText = "@" + currentUser.username;
+        updateGuestBanner();
+        showToast("Welcome, @" + currentUser.username);
+        await loadUserPurchases(currentUser.username);
+        await loadAndResetUserQuota(currentUser.username);
+        subscribeUserOrders(currentUser.username);
+        renderEarnings();
+        renderSellerDashboard();
+      } catch (err) {
+        currentUser = { username: "Guest_" + Math.floor(Math.random() * 900 + 100), isLoggedIn: true, isPiAuth: false };
+        document.getElementById("authBtn").innerText = currentUser.username;
+        updateGuestBanner();
+        showToast("Pi login failed — continuing as " + currentUser.username, true);
+      }
+    };
+
     window.calcSplit = () => {
       if (document.getElementById("upIsFree").checked) return;
       const p = parseFloat(document.getElementById("upPrice").value) || 0;
@@ -2160,9 +2209,14 @@
     async function fetchProtectedFileUrl(itemId, paymentId = "") {
       if (unlockedUrlMap[itemId]) return unlockedUrlMap[itemId];
       try {
+        const headers = { "Content-Type": "application/json" };
+        if (isAdminLoggedIn && adminToken) {
+          headers["Authorization"] = `Bearer ${adminToken}`;
+        }
         const res = await fetch(`${BACKEND_URL}/api/items/${encodeURIComponent(itemId)}/download`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ paymentId, username: currentUser.username, isAdmin: isAdminLoggedIn })
+          method: "POST",
+          headers,
+          body: JSON.stringify({ paymentId, username: currentUser.username })
         });
         if (res.ok) {
           const data = await res.json();
@@ -2423,9 +2477,18 @@
       }
     }
 
-    function startPiCheckout(item) {
+    async function startPiCheckout(item) {
       const L = t();
       if (!window.Pi) return showToast("Please open in Pi Browser to pay with Pi.", true);
+
+      if (!currentUser.isPiAuth) {
+        showToast(currentLang === "hi"
+          ? "खरीदारी से पहले कृपया 'Pi Login' करें।"
+          : "Please sign in with 'Pi Login' before checkout.", true);
+        await window.loginWithPi();
+        if (!currentUser.isPiAuth) return;
+      }
+
       const finalAmount = calcDiscountedPrice(item.price, activeDiscountPct);
       Pi.createPayment({
         amount: finalAmount,
@@ -2433,33 +2496,56 @@
         metadata: { itemId: item.id, seller: item.seller, buyer: currentUser.username, coupon: activeCouponCode || "" }
       }, {
         onReadyForServerApproval: async (paymentId) => {
-          await fetch(`${BACKEND_URL}/api/payments/approve`, {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId })
-          });
+          try {
+            const res = await fetch(`${BACKEND_URL}/api/payments/approve`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ paymentId })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              showToast(data.error || "Server payment approval failed.", true);
+              throw new Error(data.error || "Approve failed");
+            }
+          } catch (err) {
+            console.error("Approval error:", err);
+          }
         },
         onReadyForServerCompletion: async (paymentId, txid) => {
-          const res = await fetch(`${BACKEND_URL}/api/payments/complete`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              paymentId, txid, itemId: item.id, title: item.title, seller: item.seller,
-              buyer: currentUser.username, amount: finalAmount, commissionPct: settings.commission, coupon: activeCouponCode || ""
-            })
-          });
-          if (res.ok) {
-            const data = await res.json();
-            const downloadUrl = data.fileUrl ? convertGDriveUrl(data.fileUrl) : await fetchProtectedFileUrl(item.id, paymentId);
-            markUnlocked(item.id, downloadUrl);
-            document.getElementById("pvBuyBtn").style.display = document.getElementById("pvDemoUnlockBtn").style.display = document.getElementById("pvCouponBox").style.display = "none";
-            document.getElementById("pvReviewFormWrap").style.display = "block";
-            document.getElementById("pvReviewLockMsg").style.display = "none";
-            if (downloadUrl) { const dlBtn = document.getElementById("pvDownloadBtn"); dlBtn.href = downloadUrl; dlBtn.style.display = "inline-flex"; }
-            showToast(L.payOk);
-          } else {
+          try {
+            const res = await fetch(`${BACKEND_URL}/api/payments/complete`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                paymentId,
+                txid,
+                itemId: item.id,
+                buyer: currentUser.username,
+                coupon: activeCouponCode || ""
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.success) {
+              const downloadUrl = data.fileUrl ? convertGDriveUrl(data.fileUrl) : await fetchProtectedFileUrl(item.id, paymentId);
+              markUnlocked(item.id, downloadUrl);
+              document.getElementById("pvBuyBtn").style.display = document.getElementById("pvDemoUnlockBtn").style.display = document.getElementById("pvCouponBox").style.display = "none";
+              document.getElementById("pvReviewFormWrap").style.display = "block";
+              document.getElementById("pvReviewLockMsg").style.display = "none";
+              if (downloadUrl) { const dlBtn = document.getElementById("pvDownloadBtn"); dlBtn.href = downloadUrl; dlBtn.style.display = "inline-flex"; }
+              showToast(L.payOk);
+            } else {
+              showToast(data.error || L.payErr, true);
+            }
+          } catch (err) {
+            console.error("Completion error:", err);
             showToast(L.payErr, true);
           }
         },
         onCancel: () => showToast(L.payCancel, true),
-        onError: () => showToast(L.payErr, true)
+        onError: (err) => {
+          console.error("Pi SDK payment error:", err);
+          showToast(L.payErr, true);
+        }
       });
     }
 
@@ -2537,6 +2623,8 @@
 
         if (o.payoutStatus === "paid") {
           paidOut += n;
+        } else if (o.payoutStatus === "requested") {
+          pendingCycle += n;
         } else {
           const age = now - (Number(o.createdAt) || now);
           if (age >= PAYOUT_CYCLE_DAYS * MS_PER_DAY) available += n;
@@ -2574,6 +2662,7 @@
 
             let statusBadge = `<span class="badge badge-pending">Pending (${daysLeft}d left)</span>`;
             if (o.payoutStatus === "paid") statusBadge = `<span class="badge badge-paid">Paid (Pi A2U)</span>`;
+            else if (o.payoutStatus === "requested") statusBadge = `<span class="badge badge-boost">Queued for Payout</span>`;
             else if (daysLeft === 0) statusBadge = `<span class="badge badge-free">Ready for Weekend Payout</span>`;
 
             return `<tr>
